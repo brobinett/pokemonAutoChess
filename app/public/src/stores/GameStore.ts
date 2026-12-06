@@ -24,6 +24,7 @@ import type { Synergy } from "../../../types/enum/Synergy"
 import { Weather } from "../../../types/enum/Weather"
 import type { ILeaderboardInfo } from "../../../types/interfaces/LeaderboardInfo"
 import { schemaEntries, schemaValues } from "../../../utils/schemas"
+import type { NextFight } from "../models/matchup-odds"
 import { getGameScene } from "../pages/game"
 
 export interface GameStateStore {
@@ -60,6 +61,9 @@ export interface GameStateStore {
   podium: ILeaderboardInfo[]
   spectatorCount: number
   atlasVisible: boolean
+  nextFight: NextFight | null
+  finishedFightPlayerIds: string[]
+  alivePlayerIds: string[]
 }
 
 const initialState: GameStateStore = {
@@ -95,7 +99,10 @@ const initialState: GameStateStore = {
   specialGameRule: null,
   podium: [] as ILeaderboardInfo[],
   spectatorCount: 0,
-  atlasVisible: false
+  atlasVisible: false,
+  nextFight: null,
+  finishedFightPlayerIds: [],
+  alivePlayerIds: []
 }
 
 const gameSlice = createSlice({
@@ -370,6 +377,18 @@ const gameSlice = createSlice({
       state.atlasVisible = action.payload
     },
 
+    setNextFight: (state, action: PayloadAction<NextFight | null>) => {
+      state.nextFight = action.payload
+    },
+
+    setFinishedFightPlayerIds: (state, action: PayloadAction<string[]>) => {
+      state.finishedFightPlayerIds = action.payload
+    },
+
+    setAlivePlayerIds: (state, action: PayloadAction<string[]>) => {
+      state.alivePlayerIds = action.payload
+    },
+
     leaveGame: () => initialState
   }
 })
@@ -411,7 +430,10 @@ export const {
   setItemsProposition,
   setPodium,
   setSpectatorCount,
-  setAtlasVisible
+  setAtlasVisible,
+  setNextFight,
+  setFinishedFightPlayerIds,
+  setAlivePlayerIds
 } = gameSlice.actions
 
 export default gameSlice.reducer
