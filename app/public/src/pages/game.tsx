@@ -1097,6 +1097,7 @@ export default function Game() {
             "money",
             "history",
             "life",
+            "alive",
             "opponentId",
             "opponentName",
             "opponentAvatar",
