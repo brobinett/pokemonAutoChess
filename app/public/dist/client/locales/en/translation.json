@@ -4329,6 +4329,7 @@
 		"seeking": "Seeking…",
 		"seeking_sub": "rebuilding the scene",
 		"error_title": "Replay error",
+		"back_to_replays": "Back to Replays",
 		"boundary_title": "The replay view hit an error",
 		"resume": "Resume",
 		"reload": "Reload",

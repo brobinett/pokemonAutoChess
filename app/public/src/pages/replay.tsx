@@ -227,6 +227,8 @@ export default function Replay() {
       try {
         boot(startMs, false)
       } catch (e) {
+        replayRoom.current = null // else the keyboard shortcuts act on a room that never started
+        setBuildSkew(null) // else a saved replay's loading card shows the failed file's skew
         setError(String((e as Error)?.message ?? e))
       }
     }
@@ -410,6 +412,15 @@ export default function Replay() {
         <div className="my-container replay-overlay-card">
           <div className="replay-overlay-title">{t("replay.error_title")}</div>
           <div className="replay-overlay-sub">{error}</div>
+          <button
+            className="bubbly blue"
+            onClick={() => {
+              setError(null)
+              setNeedFile(true)
+            }}
+          >
+            {t("replay.back_to_replays")}
+          </button>
         </div>
       </div>
     )
