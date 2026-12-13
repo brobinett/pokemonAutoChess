@@ -69,7 +69,7 @@ export default function Replay() {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const [ready, setReady] = useState(false)
-  const [needFile, setNeedFile] = useState(false)
+  const [needFile, setNeedFile] = useState(true)
   const [playing, setPlaying] = useState(false)
   const [seeking, setSeeking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -78,7 +78,6 @@ export default function Replay() {
   const [showGame, setShowGame] = useState(false)
   const [seekEpoch, setSeekEpoch] = useState(0) // bumps per (re)boot to (re)run the wait-for-scene then startPlayback effect
   const [eventLogOpen, setEventLogOpen] = useState(false)
-  const initialized = useRef(false)
   const aliveRef = useRef(true) // false once the route unmounts; guards the deferred index build (see loadManifest)
   const replayRoom = useRef<ReplayRoom | null>(null)
   const manifestRef = useRef<ReplayManifest | null>(null)
@@ -96,10 +95,6 @@ export default function Replay() {
   // meanwhile coalesces into pendingSeek
   const seekInFlightRef = useRef(false)
   const pendingSeekRef = useRef<number | null>(null)
-
-  const params = new URLSearchParams(window.location.search)
-  const speed = Number(params.get("speed") ?? "1")
-  const startMs = Number(params.get("startMs") ?? "0") // optional deep-link start offset
 
   // real signed-in identity, captured before boot overwrites network.uid with the recording's POV uid; restore on
   // unmount or the next live game can't resolve "self" (a live game never re-dispatches logIn), a blank-screen crash
@@ -160,7 +155,7 @@ export default function Replay() {
     prev?.pause() // stop the outgoing timer so it can't apply frames into the scene being re-attached
 
     const room = new ReplayRoom(manifest, {
-      speed: prev?.getSpeed() ?? speed,
+      speed: prev?.getSpeed(),
       startMs: target
     })
     replayRoom.current = room
@@ -225,7 +220,7 @@ export default function Replay() {
       }
       // boot() is off the promise chain, so a corrupt-handshake throw no longer reaches the load .catch; surface it here, else a fatal boot hangs on the overlay forever
       try {
-        boot(startMs, false)
+        boot(0, false)
       } catch (e) {
         replayRoom.current = null // else the keyboard shortcuts act on a room that never started
         setBuildSkew(null) // else a saved replay's loading card shows the failed file's skew
@@ -324,27 +319,6 @@ export default function Replay() {
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [])
-
-  useEffect(() => {
-    if (initialized.current) return
-    initialized.current = true
-    const file = params.get("file")
-    if (!file) {
-      setNeedFile(true) // no served URL, let the player pick/drop a downloaded recording
-      return
-    }
-    fetch(file)
-      .then((r) => {
-        if (!r.ok) throw new Error(`failed to load ${file}: ${r.status}`)
-        return r.arrayBuffer() // bytes, not .json(); loadReplay decodes the CLRP binary container
-      })
-      .then(async (buf) => {
-        const b = new Uint8Array(buf)
-        return isPackedReplay(b) ? await unpackReplayFile(b) : b
-      })
-      .then((b) => loadManifest(loadReplay(b)))
-      .catch((e) => setError(String(e?.message ?? e)))
   }, [])
 
   // after each (re)boot, wait for the fresh scene to be render-ready before starting the playback clock (else it
